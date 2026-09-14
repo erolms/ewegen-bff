@@ -37,6 +37,14 @@ COPY package*.json ./
 # Install production dependencies only
 RUN npm ci --omit=dev
 
+# Remove npm/corepack — not needed at runtime (only `node dist/...js` runs
+# below), and removing them drops npm's own vendored deps (tar, pacote,
+# sigstore, ip-address, ...) from the final image instead of chasing their
+# CVEs one by one.
+RUN npm uninstall -g corepack \
+  && rm -rf /usr/local/lib/node_modules/npm \
+  && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+
 # Copy built application from builder stage
 COPY --from=builder /app/dist ./dist
 
